@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="プレゼント交換">
+<meta name="theme-color" content="#1E6B3C">
+<style>:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}</style>
+<title>コンペ プレゼント交換</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* layout: 1 column, three numbered steps (enter gifts -> choose receivers -> shuffle and reveal); the reveal card is the one loud element */
+:root{
+  --bg:#F2F5F0; --surface:#FFFFFF; --fg:#16261B; --muted:#56665B; --line:#D3DCD1;
+  --accent:#1E6B3C; --accent-fg:#FFFFFF; --flag:#C93A28; --chip:#E3EDE2; --danger:#B3261E; --blue:#1D4ED8;
+  --font:'Zen Kaku Gothic New','Hiragino Kaku Gothic ProN','Yu Gothic',Meiryo,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1A13; --surface:#172319; --fg:#E6EEE6; --muted:#98A89C; --line:#2A3A2E;
+    --accent:#5CC785; --accent-fg:#0B1A10; --flag:#FF7F6B; --chip:#213326; --danger:#FF8A80; --blue:#7FB2FF;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1A13; --surface:#172319; --fg:#E6EEE6; --muted:#98A89C; --line:#2A3A2E;
+  --accent:#5CC785; --accent-fg:#0B1A10; --flag:#FF7F6B; --chip:#213326; --danger:#FF8A80; --blue:#7FB2FF;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--fg); font-family:var(--font); font-size:16px; line-height:1.7;
+  padding-block:24px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:680px; margin:0 auto; display:flex; flex-direction:column; gap:28px}
+.top{display:flex; gap:14px; align-items:center}
+.top svg{flex:none}
+h1{font-size:clamp(22px,6vw,28px); line-height:1.3; margin:0; font-weight:700; text-wrap:balance}
+.lead{margin:4px 0 0; color:var(--muted); font-size:14px}
+.step{border-top:1px solid var(--line); padding-top:20px; min-width:0}
+h2{display:flex; align-items:center; gap:10px; font-size:19px; margin:0 0 6px; font-weight:700}
+.num{display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; background:var(--accent); color:var(--accent-fg); font-size:14px; font-weight:700; font-variant-numeric:tabular-nums}
+h3{font-size:16px; margin:22px 0 4px; font-weight:700}
+.hint{margin:0 0 10px; color:var(--muted); font-size:14px}
+a{color:var(--accent)}
+input,textarea{font:inherit; font-size:16px; color:var(--fg); background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:0 12px; min-width:0}
+input{height:44px}
+textarea{width:100%; padding:10px 12px; resize:vertical; line-height:1.5}
+input:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible,.card:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+.addrow{display:flex; gap:8px}
+.addrow input{flex:1}
+.btn{font:inherit; font-weight:700; min-height:44px; padding:0 18px; border-radius:6px; border:1px solid var(--accent); background:transparent; color:var(--accent); cursor:pointer}
+.btn.primary{background:var(--accent); color:var(--accent-fg)}
+.btn.ghost{border-color:var(--line); color:var(--fg)}
+.btn.big{min-height:52px; padding:0 28px; font-size:18px}
+.btn:disabled{opacity:.45; cursor:default}
+.chips{list-style:none; padding:0; margin:10px 0 0; display:flex; flex-wrap:wrap; gap:8px}
+.chip{display:inline-flex; align-items:center; gap:6px; background:var(--chip); border-radius:999px; padding:2px 4px 2px 14px; min-height:36px}
+.chip .tag{font-size:12px; color:var(--muted); border-left:1px solid var(--line); padding-left:8px}
+.chip .x{width:30px; height:30px; border:0; border-radius:50%; background:transparent; color:var(--muted); font-size:18px; line-height:1; cursor:pointer}
+.chip .x:hover{background:var(--line)}
+.winlist{list-style:none; margin:8px 0 0; padding:0; display:flex; flex-direction:column; gap:8px}
+.win{display:flex; align-items:center; gap:12px; min-height:52px; padding:8px 14px; border:1px solid var(--line); border-radius:8px; background:var(--surface); cursor:pointer}
+.win:has(input:checked){border-color:var(--accent); background:var(--chip)}
+.win input{width:22px; height:22px; padding:0; flex:none; accent-color:var(--accent)}
+.win .tn{display:block; font-weight:700}
+.win .tm{display:block; font-size:13px; color:var(--muted); overflow-wrap:anywhere}
+.tcard{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:12px; margin-bottom:10px; display:flex; flex-direction:column; gap:8px}
+.tcard .row{display:flex; gap:8px}
+.tcard .row input{flex:1}
+.count{margin:8px 0 0; font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums}
+.msg{margin:10px 0 0; font-size:14px; color:var(--muted)}
+.msg.error,.warn{color:var(--danger)}
+.warn{font-size:14px; margin:8px 0 0}
+.note{background:var(--chip); border-radius:6px; padding:10px 12px; font-size:14px}
+.link{font:inherit; background:none; border:0; padding:0; color:var(--accent); text-decoration:underline; cursor:pointer}
+.actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+#stage{margin-top:16px; display:flex; flex-direction:column; align-items:center; gap:16px}
+.card{width:100%; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:20px 16px 28px; text-align:center}
+.counter{text-align:right; font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums}
+.lab{font-size:13px; color:var(--muted); letter-spacing:.08em; margin-top:8px}
+.recv-name{font-size:clamp(34px,10vw,56px); font-weight:700; line-height:1.25; overflow-wrap:anywhere}
+.arrow{font-size:24px; color:var(--muted); margin:6px 0 0}
+.gift-name{font-size:clamp(22px,6.5vw,34px); font-weight:700; line-height:1.35; color:var(--blue); overflow-wrap:anywhere; min-height:1.35em}
+#finalList{margin-top:24px}
+.results{list-style:none; margin:8px 0 0; padding:0}
+.results li{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; padding:10px 0; border-bottom:1px solid var(--line)}
+.results .r{font-weight:700; font-size:18px}
+.results .m{color:var(--muted); font-size:14px}
+.results .g{color:var(--blue); font-weight:700}
+.badge{display:inline-block; font-size:13px; font-weight:700; padding:2px 12px; border-radius:999px; line-height:1.6}
+.badge.team{background:var(--chip); color:var(--accent)}
+.badge.np{border:1px solid var(--flag); color:var(--flag)}
+.bw{margin-top:6px}
+.results .badge{font-size:12px; padding:0 10px}
+.grp{font-size:15px; font-weight:700; margin:22px 0 0}
+.sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important}}
+</style>
+
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <svg width="44" height="52" viewBox="0 0 44 52" role="img" aria-label="ゴルフのピンフラッグ">
+      <ellipse cx="22" cy="46" rx="16" ry="4" fill="var(--chip)"/>
+      <rect x="21" y="6" width="2.5" height="40" fill="var(--fg)"/>
+      <path d="M23.5 6 L40 13 L23.5 20 Z" fill="var(--flag)"/>
+    </svg>
+    <div>
+      <h1>コンペ プレゼント交換</h1>
+      <p class="lead">持ち寄りのプレゼントを、優勝チームとニアピン賞の人へ。自分のプレゼントは当たりません。</p>
+    </div>
+  </header>
+
+  <div class="note" id="sampleNote" hidden>入力例が入っています。実際の名前に書き換えるか、<button type="button" class="link" id="clearAll">すべてクリア</button>して始めてください。</div>
+
+  <section class="step">
+    <h2><span class="num">1</span>チーム</h2>
+    <p class="hint">スコア集計ページと同じチーム名・メンバーを入れておきます。メンバーはカンマ、スペース、改行で区切ります。全チームのメンバーが参加者となり、1人1つずつプレゼントを出します。</p>
+    <div id="teamEditor"></div>
+    <button type="button" class="btn ghost" id="addTeam">チームを追加</button>
+    <p class="count" id="giftCount"></p>
+  </section>
+
+  <section class="step">
+    <h2><span class="num">2</span>受賞者</h2>
+
+    <h3>勝ったチーム</h3>
+    <p class="hint">勝ったチームにチェックを入れると、そのメンバーが対象者に入ります。集計は <a href="https://tani-55.github.io/golf-comp/" target="_blank" rel="noopener">ゴルフチーム戦スコア</a> で確認できます。</p>
+    <ul class="winlist" id="winList"></ul>
+
+    <h3>ニアピン賞</h3>
+    <p class="hint">ニアピン賞の人を入れます。同じ人を何回でも追加できます。</p>
+    <form class="addrow" id="npForm">
+      <input id="npInput" aria-label="ニアピン賞の人の名前" placeholder="ニアピン賞の人の名前" autocomplete="off">
+      <button class="btn">追加</button>
+    </form>
+
+    <h3>対象者 <span id="recvCount" class="count"></span></h3>
+    <p class="hint">チームとニアピンで重なった人や、ニアピンを複数回取った人は、その回数分のプレゼントを受け取ります。発表はチーム戦受賞者、ニアピン受賞者の順です。×で外せます。</p>
+    <ul class="chips" id="recvChips"></ul>
+    <p class="warn" id="recvWarn" hidden></p>
+    <div class="actions"><button type="button" class="btn ghost" id="resetRecv">対象者をリセット</button></div>
+  </section>
+
+  <section class="step">
+    <h2><span class="num">3</span>シャッフルして発表</h2>
+    <p class="hint">「結果発表」を押すとシャッフルして、チーム戦受賞者、ニアピン受賞者の順に1名ずつ発表します。自分のプレゼントは当たりません。</p>
+    <div id="stage"></div>
+    <p class="msg" id="shuffleMsg" role="status"></p>
+    <div id="finalList" hidden></div>
+    <div class="actions"><button class="btn ghost" id="resetResult" hidden>発表をやり直す</button></div>
+    <p class="sr-only" id="srLive" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(function(){
+//#logic-start
+function shuffleArr(a){var b=a.slice();for(var i=b.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=b[i];b[i]=b[j];b[j]=t;}return b;}
+function matchAssign(recvNames,giftNames){
+  var gi=giftNames.map(function(_,i){return i;});
+  var owner=new Array(giftNames.length).fill(-1);
+  function tryR(r,seen){
+    var cand=shuffleArr(gi).filter(function(g){return giftNames[g]!==recvNames[r];});
+    for(var k=0;k<cand.length;k++){
+      var g=cand[k];
+      if(seen[g])continue;
+      seen[g]=true;
+      if(owner[g]===-1||tryR(owner[g],seen)){owner[g]=r;return true;}
+    }
+    return false;
+  }
+  var order=shuffleArr(recvNames.map(function(_,i){return i;}));
+  for(var n=0;n<order.length;n++){
+    if(!tryR(order[n],new Array(giftNames.length).fill(false)))return null;
+  }
+  return owner;
+}
+//#logic-end
+
+var KEY='golf-present-exchange-v1';
+var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function $(id){return document.getElementById(id);}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+function parseNames(s){return s.split(/[,、，\s]+/).map(function(x){return x.trim();}).filter(Boolean);}
+function fmtGift(g){return g+'のプレゼント';}
+
+function defaults(){
+  return {
+    sample:true,nid:5,
+    teams:[
+      {id:1,name:'Aチーム',members:['田中','鈴木']},
+      {id:2,name:'Bチーム',members:['佐藤','高橋']},
+      {id:3,name:'Cチーム',members:['渡辺','山田']},
+      {id:4,name:'Dチーム',members:['中村','小林']}
+    ],
+    winners:[1],
+    receivers:[{name:'田中',src:'team',tid:1},{name:'鈴木',src:'team',tid:1},{name:'山田',src:'nearpin'},{name:'田中',src:'nearpin'}],
+    result:null,idx:0
+  };
+}
+function blank(){
+  return {sample:false,nid:5,
+    teams:[1,2,3,4].map(function(i){return {id:i,name:'ABCD'.charAt(i-1)+'チーム',members:[]};}),
+    winners:[],receivers:[],result:null,idx:0};
+}
+function load(){
+  try{var s=localStorage.getItem(KEY);if(s){var o=JSON.parse(s);if(o&&Array.isArray(o.teams)&&Array.isArray(o.receivers))return o;}}catch(e){}
+  return defaults();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+var state=load();
+var timer=null;
+
+function team(tid){for(var i=0;i<state.teams.length;i++)if(state.teams[i].id===tid)return state.teams[i];return null;}
+function addReceiver(name,src,tid){
+  var r={name:name,src:src};if(tid!=null)r.tid=tid;
+  state.receivers.push(r);
+}
+function removeTeamReceivers(tid){state.receivers=state.receivers.filter(function(r){return !(r.src==='team'&&r.tid===tid);});}
+function syncTeam(tid){
+  removeTeamReceivers(tid);
+  var t=team(tid);if(t)t.members.forEach(function(m){addReceiver(m,'team',tid);});
+}
+function invalidate(){state.result=null;state.idx=0;}
+function touch(){invalidate();save();renderGifts();renderTeamChips();renderRecv();renderStage();}
+
+function chip(name,tag,onRemove){
+  var li=el('li','chip');
+  li.append(el('span',null,name));
+  if(tag)li.append(el('span','tag',tag));
+  var x=el('button','x','×');x.type='button';x.setAttribute('aria-label',name+'を外す');
+  x.addEventListener('click',onRemove);li.append(x);return li;
+}
+
+function allGifts(){
+  var out=[];
+  state.teams.forEach(function(t){t.members.forEach(function(m){if(out.indexOf(m)<0)out.push(m);});});
+  return out;
+}
+function renderGifts(){
+  var n=allGifts().length;
+  $('giftCount').textContent=n?('参加者 '+n+' 人（プレゼント '+n+' 個）'):'メンバーを入れると、参加者の人数がここに出ます。';
+  $('sampleNote').hidden=!state.sample;
+}
+
+function renderTeamChips(){
+  var ul=$('winList');ul.replaceChildren();
+  if(!state.teams.length){ul.append(el('li','hint','上でチームを追加してください。'));return;}
+  state.teams.forEach(function(t){
+    var li=el('li');
+    var lab=el('label','win');
+    var cb=el('input');cb.type='checkbox';cb.id='win-'+t.id;
+    cb.checked=state.winners.indexOf(t.id)>=0;
+    cb.disabled=!t.members.length;
+    cb.addEventListener('change',function(){
+      if(cb.checked){if(state.winners.indexOf(t.id)<0)state.winners.push(t.id);syncTeam(t.id);}
+      else{state.winners=state.winners.filter(function(w){return w!==t.id;});removeTeamReceivers(t.id);}
+      touch();
+      var n=$('win-'+t.id);if(n)n.focus();
+    });
+    var txt=el('span');
+    txt.append(el('span','tn',t.name),el('span','tm',t.members.length?t.members.join('、'):'メンバーが未入力です'));
+    lab.append(cb,txt);li.append(lab);ul.append(li);
+  });
+}
+
+function renderEditor(){
+  var box=$('teamEditor');box.replaceChildren();
+  state.teams.forEach(function(t){
+    var card=el('div','tcard');
+    var row=el('div','row');
+    var name=el('input');name.id='tn-'+t.id;name.value=t.name;name.setAttribute('aria-label','チーム名');
+    name.addEventListener('change',function(){t.name=name.value.trim()||'チーム';name.value=t.name;save();renderTeamChips();renderRecv();});
+    var del=el('button','btn ghost','削除');del.type='button';
+    del.setAttribute('aria-label',t.name+'を削除');
+    del.addEventListener('click',function(){
+      state.teams=state.teams.filter(function(x){return x.id!==t.id;});
+      state.winners=state.winners.filter(function(w){return w!==t.id;});
+      removeTeamReceivers(t.id);
+      touch();renderEditor();
+    });
+    row.append(name,del);
+    var mem=el('textarea');mem.id='tm-'+t.id;mem.rows=2;mem.value=t.members.join('、');
+    mem.setAttribute('aria-label',t.name+'のメンバー');mem.placeholder='メンバーの名前（カンマ・スペース・改行で区切る）';
+    mem.addEventListener('change',function(){
+      t.members=parseNames(mem.value);mem.value=t.members.join('、');
+      if(state.winners.indexOf(t.id)>=0)syncTeam(t.id);
+      touch();
+    });
+    card.append(row,mem);box.append(card);
+  });
+}
+
+function srcLabel(r){
+  if(r.src==='nearpin')return 'ニアピン';
+  if(r.src==='team'){var t=team(r.tid);return t?t.name:'チーム';}
+  return '手入力';
+}
+function teamOrder(rc){
+  if(rc.src!=='team')return 0;
+  for(var i=0;i<state.teams.length;i++)if(state.teams[i].id===rc.tid)return i;
+  return 999;
+}
+function badgeEl(p){
+  var w=el('div','bw');
+  if(p.kind)w.append(el('span','badge '+(p.kind==='team'?'team':'np'),p.kind==='team'?'チーム戦受賞 ・ '+p.label:'ニアピン賞'));
+  return w;
+}
+function renderRecv(){
+  var ul=$('recvChips');ul.replaceChildren();
+  state.receivers.forEach(function(r,i){
+    ul.append(chip(r.name,srcLabel(r),function(){state.receivers.splice(i,1);touch();}));
+  });
+  $('resetRecv').disabled=!state.receivers.length;
+  $('recvCount').textContent=state.receivers.length?('（'+state.receivers.length+'件）'):'';
+  if(!state.receivers.length)ul.append(el('li','hint','勝ったチームのチェックか、ニアピン賞の追加で入ります。'));
+  var w=$('recvWarn');
+  var gn=allGifts().length;
+  if(state.receivers.length>gn){
+    w.hidden=false;
+    w.textContent='対象者（'+state.receivers.length+'件）がプレゼント（'+gn+'個）より多いため、発表できません。';
+  }else w.hidden=true;
+}
+
+function say(text,isError){var m=$('shuffleMsg');m.textContent=text;m.className='msg'+(isError?' error':'');}
+
+function runRoulette(target,names,finalText,done){
+  if(reduce||names.length<2){target.textContent=finalText;done();return;}
+  var t0=performance.now();
+  (function tick(){
+    if(performance.now()-t0>1100){target.textContent=finalText;done();return;}
+    target.textContent=fmtGift(names[Math.floor(Math.random()*names.length)]);
+    timer=setTimeout(tick,70);
+  })();
+}
+
+function renderStage(animate){
+  if(timer){clearTimeout(timer);timer=null;}
+  var stage=$('stage'),fin=$('finalList');
+  stage.replaceChildren();fin.hidden=true;fin.replaceChildren();
+  var r=state.result;
+  $('resetResult').hidden=!r;
+  if(!r){
+    var s=el('button','btn primary big','結果発表');
+    s.id='startBtn';
+    s.addEventListener('click',startReveal);
+    stage.append(s);
+    return;
+  }
+  var N=r.pairs.length,finished=state.idx>=N,btn=null;
+  if(state.idx===0){
+    stage.append(el('p','msg','シャッフル済みです（'+N+'組）。ボタンを押すと1名ずつ発表します。'));
+  }else{
+    var p=r.pairs[state.idx-1];
+    var card=el('div','card');card.tabIndex=-1;
+    card.append(el('div','counter',state.idx+' / '+N));
+    card.append(badgeEl(p));
+    card.append(el('div','lab','受賞者'));
+    card.append(el('div','recv-name',p.receiver));
+    card.append(el('div','arrow','↓'));
+    card.append(el('div','lab','もらうプレゼント'));
+    var g=el('div','gift-name');card.append(g);
+    stage.append(card);
+    var final=fmtGift(p.gift);
+    if(animate){
+      card.focus({preventScroll:true});
+      g.textContent='…';
+      runRoulette(g,r.pairs.map(function(x){return x.gift;}),final,function(){
+        if(btn)btn.disabled=false;
+        $('srLive').textContent=p.receiver+'が受け取るのは'+final+'です。';
+        if(finished)renderFinal();
+      });
+    }else{g.textContent=final;if(finished)renderFinal();}
+  }
+  if(!finished){
+    btn=el('button','btn primary big',state.idx===0?'結果発表を始める':'次の人を発表');
+    btn.addEventListener('click',function(){state.idx++;save();renderStage(true);});
+    if(animate&&!reduce&&state.idx>0)btn.disabled=true;
+    stage.append(btn);
+  }
+}
+
+function renderFinal(){
+  var r=state.result,fin=$('finalList');
+  fin.hidden=false;fin.replaceChildren();
+  fin.append(el('h3',null,'結果一覧'));
+  var ol=null,cur=null,lines=[];
+  r.pairs.forEach(function(p){
+    var kind=p.kind||'';
+    if(!ol||kind!==cur){
+      cur=kind;
+      if(kind){
+        var h=el('h4','grp',kind==='team'?'チーム戦受賞者':'ニアピン受賞者');
+        fin.append(h);
+        lines.push((lines.length?'\n':'')+'■'+h.textContent);
+      }
+      ol=el('ol','results');fin.append(ol);
+    }
+    var li=el('li');
+    li.append(el('span','r',p.receiver));
+    if(kind==='team')li.append(el('span','badge team',p.label));
+    li.append(el('span','m','が受け取る →'),el('span','g',fmtGift(p.gift)));
+    ol.append(li);
+    lines.push(p.receiver+(kind==='team'?'（'+p.label+'）':'')+' ← '+fmtGift(p.gift));
+  });
+  if(r.left&&r.left.length)fin.append(el('p','msg','余ったプレゼント: '+r.left.map(fmtGift).join('、')));
+  var actions=el('div','actions');
+  var copy=el('button','btn',' 結果をコピー'.trim());copy.type='button';
+  var st=el('span','msg');
+  copy.addEventListener('click',function(){
+    var text='プレゼント交換の結果\n'+lines.join('\n');
+    var p;
+    try{p=navigator.clipboard.writeText(text);}catch(e){p=Promise.reject(e);}
+    p.then(function(){st.textContent='コピーしました。';},function(){st.textContent='コピーできませんでした。一覧を選択してコピーしてください。';});
+  });
+  actions.append(copy,st);fin.append(actions);
+}
+
+function bindAdd(formId,inputId,fn){
+  $(formId).addEventListener('submit',function(e){
+    e.preventDefault();
+    var inp=$(inputId);
+    var names=parseNames(inp.value);
+    if(!names.length)return;
+    fn(names);inp.value='';
+  });
+}
+bindAdd('npForm','npInput',function(names){
+  names.forEach(function(n){addReceiver(n,'nearpin');});
+  touch();
+});
+
+$('addTeam').addEventListener('click',function(){
+  var id=state.nid++;
+  state.teams.push({id:id,name:'チーム'+(state.teams.length+1),members:[]});
+  save();renderEditor();renderTeamChips();
+});
+
+function startReveal(){
+  var gifts=allGifts(),recvs=state.receivers.map(function(r){return r.name;});
+  if(!gifts.length){say('チームにメンバーを入れてください。プレゼントを出す参加者がいません。',true);return;}
+  if(!recvs.length){say('対象者がいません。勝ったチームにチェックを入れるか、ニアピン賞を追加してください。',true);return;}
+  if(recvs.length>gifts.length){say('対象者の数がプレゼントより多いため、発表できません。',true);return;}
+  var owner=matchAssign(recvs,gifts);
+  if(!owner){say('組み合わせを作れませんでした。自分のプレゼントしか残らない人がいます。チームのメンバーか対象者を見直してください。',true);return;}
+  var pairs=[],used={};
+  owner.forEach(function(r,g){
+    if(r>-1){
+      var rc=state.receivers[r],isTeam=rc.src==='team';
+      pairs.push({receiver:rc.name,gift:gifts[g],kind:isTeam?'team':'nearpin',label:srcLabel(rc),ord:[isTeam?0:1,teamOrder(rc),r]});
+      used[g]=true;
+    }
+  });
+  pairs.sort(function(a,b){return a.ord[0]-b.ord[0]||a.ord[1]-b.ord[1]||a.ord[2]-b.ord[2];});
+  var left=gifts.filter(function(_,g){return !used[g];});
+  state.result={pairs:pairs,left:left};state.idx=1;save();
+  $('srLive').textContent='';
+  say('');
+  renderStage(true);
+}
+$('resetRecv').addEventListener('click',function(){
+  state.receivers=[];state.winners=[];
+  touch();
+});
+$('resetResult').addEventListener('click',function(){invalidate();save();say('');renderStage();});
+$('clearAll').addEventListener('click',function(){
+  state=blank();save();say('');
+  renderGifts();renderTeamChips();renderEditor();renderRecv();renderStage();
+});
+
+renderGifts();renderTeamChips();renderEditor();renderRecv();renderStage();
+})();
+</script>
+</body>
+</html>
